@@ -17,15 +17,17 @@ final class CurlResultsClient implements ResultsClient
     /** @var array<int, array<int, string>> */
     private array $yearCache = [];
 
-    /** @var null|Closure(string): string */
-    private readonly ?Closure $transport;
+    /** @var Closure(string): string */
+    private readonly Closure $transport;
 
     /** @param null|callable(string): string $transport */
     public function __construct(
-        private readonly int $timeoutSeconds = 30,
+        int $timeoutSeconds = 30,
         ?callable $transport = null,
     ) {
-        $this->transport = $transport === null ? null : Closure::fromCallable($transport);
+        $this->transport = $transport === null
+            ? (new CurlJsonTransport(self::RESULTS_URL, $timeoutSeconds))(...)
+            : Closure::fromCallable($transport);
     }
 
     public function fetch(int $draw, int $year): string
@@ -73,7 +75,7 @@ final class CurlResultsClient implements ResultsClient
             'pageSize' => self::PAGE_SIZE,
             'lang' => 'sr-Latn-RS',
         ]);
-        $response = $this->post($payload);
+        $response = ($this->transport)($payload);
 
         try {
             $decoded = json_decode($response, true, flags: JSON_THROW_ON_ERROR);
@@ -92,40 +94,6 @@ final class CurlResultsClient implements ResultsClient
 
         /** @var array{data: list<array<string, mixed>>, TotalPages: int} $decoded */
         return $decoded;
-    }
-
-    private function post(string $payload): string
-    {
-        if ($this->transport instanceof Closure) {
-            return ($this->transport)($payload);
-        }
-
-        $handle = curl_init(self::RESULTS_URL);
-        if ($handle === false) {
-            throw new RuntimeException('Unable to initialize the HTTP client.');
-        }
-
-        curl_setopt_array($handle, [
-            CURLOPT_HTTPHEADER => ['Accept: application/json', 'Content-Type: application/json'],
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => $payload,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => $this->timeoutSeconds,
-            CURLOPT_USERAGENT => 'Kiyosaki/2.0 (+https://github.com/zlatanstajic/kiyosaki)',
-        ]);
-        $response = curl_exec($handle);
-        $status = curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
-        $error = curl_error($handle);
-
-        if (! is_string($response) || $status < 200 || $status >= 300) {
-            throw new RuntimeException(sprintf(
-                'Unable to fetch official results: HTTP %d%s.',
-                $status,
-                $error === '' ? '' : ' - '.$error,
-            ));
-        }
-
-        return $response;
     }
 
     private static function encode(mixed $value): string

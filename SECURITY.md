@@ -2,8 +2,9 @@
 
 ## Supported versions
 
-Kiyosaki does not yet publish versioned releases. Security fixes are applied to
-the latest revision of `master` only.
+Security fixes are applied to the latest revision of `master` only.
+Git tags such as `1.0.0` identify source snapshots. To receive security fixes,
+update to the latest revision of `master`.
 
 ## Reporting a vulnerability
 

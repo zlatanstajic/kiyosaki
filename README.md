@@ -360,7 +360,9 @@ composer run check
 
 The command runs the coding standard, spell checker, Rector dry run, static
 analysis and tests. Pull requests and pushes to `master` run the same sequence
-in GitHub Actions.
+in GitHub Actions. The workflow installs production dependencies from
+`composer.lock` in an extracted Git source archive, checks Composer autoloading,
+and runs `database:stats` against the bundled SQLite snapshot.
 
 ### Coding Standard
 
@@ -419,15 +421,17 @@ The configured rules are in [phpstan.neon](phpstan.neon).
 
 ## Testing
 
-Kiyosaki uses Pest as its test runner. Every run enforces at least 80% line
-coverage and writes HTML, Clover XML and text reports under `build/`:
+Kiyosaki uses Pest as its test runner. The Composer test script enforces at
+least 80% line coverage and writes HTML, Clover XML and text reports under
+`build/`.
 
 ```bash
 composer run test
 ```
 
-`composer run coverage` is an alias for the same command. During development,
-run the smallest relevant test first:
+`composer run coverage` is an alias for the same command. Run targeted tests
+directly with Pest during development. These commands do not enforce the
+coverage minimum or write coverage reports.
 
 ```bash
 vendor/bin/pest tests/Core/ModernPipelineTest.php
@@ -441,8 +445,9 @@ The PHPUnit configuration lives in [phpunit.xml](phpunit.xml).
 - Write tests create uniquely named SQLite files under the system temporary
   directory and remove them afterward.
 - The committed database is queried only to verify the imported record counts.
-- HTTP behavior uses injected transports and in-memory responses; the test
-  suite never calls the real lottery service.
+- HTTP tests use in-memory responses and a PHP fixture server on an ephemeral
+  loopback port. The test suite needs `proc_open` and permission to bind to
+  `127.0.0.1`. It never calls the real lottery service.
 - The coverage and documentation output directories are ignored by Git.
 
 ### Pre-commit Hook

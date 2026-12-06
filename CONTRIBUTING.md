@@ -16,8 +16,9 @@ agree that it may be distributed under the project's
 5. Treat `database/kiyosaki.sqlite` as committed data. Never truncate or
    replace it to make a test pass. Tests and experiments must use
    `KIYOSAKI_DATABASE_PATH` or a temporary database.
-6. Add tests for happy and failure paths. Network requests and the committed
-   database must remain isolated from tests that write.
+6. Add tests for happy and failure paths. Keep tests independent of external
+   services and use temporary databases for writes. The HTTP integration tests
+   need `proc_open` and permission to bind a PHP server to a loopback port.
 7. Update the README and relevant page under `docs/` when behavior, commands,
    configuration, schema or workflow changes.
 8. Run the complete gate before opening a pull request:

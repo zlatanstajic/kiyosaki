@@ -37,6 +37,20 @@ jobs:
       - name: Validate package metadata
         run: composer validate --strict
 
+      - name: Smoke test source archive
+        shell: bash
+        run: |
+          archive_dir=$(mktemp -d)
+          trap 'rm -rf -- "${archive_dir:?}"' EXIT
+          git archive --format=tar HEAD | tar -xf - -C "$archive_dir"
+          cd "$archive_dir"
+          test -f composer.lock
+          composer install --no-dev --no-interaction --prefer-dist --no-progress
+          php -r 'require "vendor/autoload.php"; new Kiyosaki\Core\Analysis\SuccessRateAnalyzer();'
+          test -s database/kiyosaki.sqlite
+          env -u KIYOSAKI_DATABASE_PATH php bin/kiyosaki database:stats | tee database-stats.txt
+          grep -Eq '^[1-9][0-9]* draws \(' database-stats.txt
+
       - name: Run checks
         run: composer check
 
