@@ -40,10 +40,19 @@ final readonly class DrawRecord
         }
     }
 
-    /** @param list<int> $numbers */
-    private static function assertNumbers(array $numbers): void
+    private static function assertNumbers(mixed $numbers): void
     {
-        if (count($numbers) !== 7 || count(array_unique($numbers)) !== 7) {
+        if (! is_array($numbers) || ! array_is_list($numbers) || count($numbers) !== 7) {
+            throw new InvalidArgumentException('A draw must contain seven unique numbers.');
+        }
+
+        foreach ($numbers as $number) {
+            if (! is_int($number)) {
+                throw new InvalidArgumentException('Draw numbers must be integers.');
+            }
+        }
+
+        if (count(array_unique($numbers)) !== 7) {
             throw new InvalidArgumentException('A draw must contain seven unique numbers.');
         }
 

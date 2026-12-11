@@ -19,11 +19,26 @@ final readonly class StoredCombination
             throw new InvalidArgumentException('Combination identity is invalid.');
         }
 
-        if (count($this->numbers) !== 7 || count(array_unique($this->numbers)) !== 7) {
+        self::assertNumbers($this->numbers);
+    }
+
+    private static function assertNumbers(mixed $numbers): void
+    {
+        if (! is_array($numbers) || ! array_is_list($numbers) || count($numbers) !== 7) {
             throw new InvalidArgumentException('A combination must contain seven unique numbers.');
         }
 
-        foreach ($this->numbers as $number) {
+        foreach ($numbers as $number) {
+            if (! is_int($number)) {
+                throw new InvalidArgumentException('Combination numbers must be integers.');
+            }
+        }
+
+        if (count(array_unique($numbers)) !== 7) {
+            throw new InvalidArgumentException('A combination must contain seven unique numbers.');
+        }
+
+        foreach ($numbers as $number) {
             if ($number < 1 || $number > 39) {
                 throw new InvalidArgumentException('Combination numbers must be between 1 and 39.');
             }
