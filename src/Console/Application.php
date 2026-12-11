@@ -47,9 +47,10 @@ final readonly class Application
     public function run(array $arguments): int
     {
         $command = $arguments[1] ?? 'help';
-        $options = $this->options(array_slice($arguments, 2));
 
         try {
+            $options = $this->options(array_slice($arguments, 2));
+
             return match ($command) {
                 'analyse', 'analyze' => $this->analyse($options),
                 'database:stats', 'stats' => $this->databaseStats(),
@@ -230,6 +231,10 @@ final readonly class Application
     private function integerOption(array $options, string $long, string $short, int $default): int
     {
         $value = $options[$long] ?? $options[$short] ?? $default;
+        if (! is_string($value) && ! is_int($value)) {
+            throw new \InvalidArgumentException(sprintf('Option --%s requires a non-negative integer value.', $long));
+        }
+
         $validated = filter_var($value, FILTER_VALIDATE_INT);
         if ($validated === false || $validated < 0) {
             throw new \InvalidArgumentException(sprintf('Option --%s must be a non-negative integer.', $long));
@@ -251,10 +256,10 @@ final readonly class Application
     /** @return list<int> */
     private function numberList(string|bool $value): array
     {
-        if ($value === '' || $value === false) {
+        if ($value === '') {
             return [];
         }
-        if ($value === true) {
+        if (! is_string($value)) {
             throw new \InvalidArgumentException('Option --favorites requires a comma-separated value.');
         }
 
