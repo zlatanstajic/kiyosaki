@@ -41,3 +41,7 @@ The scraper reads the official `lutrija.rs/api/results` JSON service. Existing
 draws are skipped before data is inserted, and one year response is cached
 during a run. An API contract change or network error returns exit code 1 and
 leaves already inserted rows intact.
+
+Options that take a value must be followed by that value. A missing or invalid
+value, or an unexpected positional argument, prints an error and returns exit
+code 1. A malformed command does not save generated combinations.

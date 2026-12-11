@@ -18,8 +18,11 @@ The database contains:
 
 `draws` stores draw identity, date, seven numbers, prize breakdown and payment
 metadata. `combinations` stores seven-number selections keyed to the draw and
-year they target. Arrays and nested metadata use JSON text for compatibility
-with the source database.
+year they target. A selection is identified by its seven-number set, regardless
+of input order. New selections are saved in ascending order, while existing
+records with another ordering remain readable and are recognized as duplicates.
+Arrays and nested metadata use JSON text for compatibility with the source
+database.
 
 The bundled snapshot ends on 13 March 2026. Use `kiyosaki scrape` to add later
 results; do not infer that the committed file is current merely from its year.

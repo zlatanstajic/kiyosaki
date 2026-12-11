@@ -161,14 +161,34 @@ final class Database
 
         $connection->beginTransaction();
         try {
+            $existing = $connection->prepare(
+                'SELECT numbers FROM combinations WHERE draw = :draw AND year = :year'
+            );
+            $existing->execute(['draw' => $draw, 'year' => $year]);
+            $numberSets = [];
+            while (($storedNumbers = $existing->fetchColumn()) !== false) {
+                if (! is_string($storedNumbers)) {
+                    throw new RuntimeException('Database contains invalid combination numbers.');
+                }
+
+                $numberSets[self::numberSetKey(self::decodeIntegerList($storedNumbers))] = true;
+            }
+
             foreach ($combinations as $numbers) {
                 new StoredCombination(0, $draw, $year, $numbers);
+                $numbers = self::canonicalNumberSet($numbers);
+                $key = self::numberSetKey($numbers);
+                if (isset($numberSets[$key])) {
+                    continue;
+                }
+
                 $statement->execute([
                     'draw' => $draw,
                     'year' => $year,
                     'numbers' => self::encode($numbers),
                 ]);
                 $inserted += $statement->rowCount();
+                $numberSets[$key] = true;
             }
             $connection->commit();
         } catch (\Throwable $throwable) {
@@ -255,6 +275,23 @@ final class Database
         );
         $this->connection?->exec('CREATE INDEX IF NOT EXISTS draws_year_draw_idx ON draws (year, draw)');
         $this->connection?->exec('CREATE INDEX IF NOT EXISTS combinations_year_draw_idx ON combinations (year, draw)');
+    }
+
+    /**
+     * @param  list<int>  $numbers
+     * @return list<int>
+     */
+    private static function canonicalNumberSet(array $numbers): array
+    {
+        sort($numbers, SORT_NUMERIC);
+
+        return $numbers;
+    }
+
+    /** @param list<int> $numbers */
+    private static function numberSetKey(array $numbers): string
+    {
+        return implode(',', self::canonicalNumberSet($numbers));
     }
 
     private static function encode(mixed $value): string

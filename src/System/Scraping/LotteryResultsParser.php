@@ -32,6 +32,16 @@ final class LotteryResultsParser
             throw new RuntimeException('Official results API returned an unexpected draw shape.');
         }
 
+        if (! array_is_list($numbers)) {
+            throw new RuntimeException('Official results API returned a non-list of lottery numbers.');
+        }
+
+        foreach ($numbers as $number) {
+            if (! is_int($number)) {
+                throw new RuntimeException('Official results API returned a non-integer lottery number.');
+            }
+        }
+
         $prizeBreakdown = [];
         foreach ($prizes as $prize) {
             if (! is_array($prize)) {
