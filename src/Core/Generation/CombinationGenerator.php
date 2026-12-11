@@ -61,6 +61,7 @@ final readonly class CombinationGenerator
         }
 
         $seen = [];
+        $previousCombinations = $this->normalizePreviousCombinations($previousCombinations);
         foreach ($previousCombinations as $combination) {
             sort($combination);
             $seen[$this->key($combination)] = true;
@@ -134,12 +135,19 @@ final readonly class CombinationGenerator
         return false;
     }
 
-    /**
-     * @param  list<int>  $numbers
-     * @return list<int>
-     */
-    private function normalizeNumbers(array $numbers, string $label): array
+    /** @return list<int> */
+    private function normalizeNumbers(mixed $numbers, string $label): array
     {
+        if (! is_array($numbers) || ! array_is_list($numbers)) {
+            throw new InvalidArgumentException(ucfirst($label).' numbers must be a list.');
+        }
+
+        foreach ($numbers as $number) {
+            if (! is_int($number)) {
+                throw new InvalidArgumentException(ucfirst($label).' numbers must be integers.');
+            }
+        }
+
         $numbers = array_values(array_unique($numbers));
         sort($numbers);
 
@@ -150,6 +158,41 @@ final readonly class CombinationGenerator
         }
 
         return $numbers;
+    }
+
+    /** @return list<int> */
+    private function normalizeCombination(mixed $combination): array
+    {
+        if (! is_array($combination) || ! array_is_list($combination) || count($combination) !== self::NUMBERS_PER_COMBINATION) {
+            throw new InvalidArgumentException('Previous combinations must contain seven numbers.');
+        }
+
+        foreach ($combination as $number) {
+            if (! is_int($number) || $number < 1 || $number > self::HIGHEST_NUMBER) {
+                throw new InvalidArgumentException('Previous combination numbers must be integers between 1 and 39.');
+            }
+        }
+
+        if (count(array_unique($combination)) !== self::NUMBERS_PER_COMBINATION) {
+            throw new InvalidArgumentException('Previous combinations must contain seven unique numbers.');
+        }
+
+        return $combination;
+    }
+
+    /** @return list<list<int>> */
+    private function normalizePreviousCombinations(mixed $combinations): array
+    {
+        if (! is_array($combinations) || ! array_is_list($combinations)) {
+            throw new InvalidArgumentException('Previous combinations must be a list.');
+        }
+
+        $normalized = [];
+        foreach ($combinations as $combination) {
+            $normalized[] = $this->normalizeCombination($combination);
+        }
+
+        return $normalized;
     }
 
     /** @param list<int> $combination */

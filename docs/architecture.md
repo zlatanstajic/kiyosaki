@@ -19,6 +19,11 @@ Kiyosaki separates public use cases, infrastructure and command-line concerns.
 - `ResultsClient` isolates HTTP retrieval and year-level response caching;
 - `LotteryResultsParser` owns the current official JSON contract.
 
+Draw records and saved combinations require seven unique integers from 1
+through 39 in a list. The result parser enforces the same integer-list
+boundary before imported draws reach SQLite, and the generator rejects
+non-integer or non-list enabled, disabled and previous-combination inputs.
+
 `src/Console/Application` translates command options and exceptions into text
 and exit codes.
 
