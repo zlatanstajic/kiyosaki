@@ -122,8 +122,24 @@ final class CurlResultsClientTest extends TestCase
         $this->client('/unavailable')->fetch(69, 2026);
     }
 
-    private function client(string $path): CurlResultsClient
+    public function test_fetch_rejects_a_response_larger_than_the_byte_limit(): void
     {
-        return new CurlResultsClient(transport: new CurlJsonTransport($this->baseUrl.$path, 2));
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Official results response exceeds 1024 bytes.');
+
+        $this->client('/large', 1024)->fetch(69, 2026);
+    }
+
+    public function test_fetch_accepts_a_response_within_the_byte_limit(): void
+    {
+        $draw = json_decode($this->client('/large', 8192)->fetch(69, 2026), true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertIsArray($draw);
+        self::assertSame(69, $draw['Round']);
+    }
+
+    private function client(string $path, int $maximumBytes = CurlJsonTransport::DEFAULT_MAXIMUM_BYTES): CurlResultsClient
+    {
+        return new CurlResultsClient(transport: new CurlJsonTransport($this->baseUrl.$path, 2, $maximumBytes));
     }
 }
