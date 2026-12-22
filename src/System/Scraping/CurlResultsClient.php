@@ -14,6 +14,9 @@ final class CurlResultsClient implements ResultsClient
 
     private const int PAGE_SIZE = 200;
 
+    /** A year has about 104 draws, so 10 pages of 200 leave ample headroom. */
+    private const int MAX_PAGES = 10;
+
     /** @var array<int, array<int, string>> */
     private array $yearCache = [];
 
@@ -47,6 +50,17 @@ final class CurlResultsClient implements ResultsClient
         do {
             $response = $this->requestPage($year, $page);
             $totalPages = $response['TotalPages'];
+            if ($totalPages > self::MAX_PAGES) {
+                throw new RuntimeException(sprintf(
+                    'Official results API reported %d pages; at most %d are allowed.',
+                    $totalPages,
+                    self::MAX_PAGES,
+                ));
+            }
+
+            if ($response['data'] === []) {
+                break;
+            }
 
             foreach ($response['data'] as $result) {
                 $round = $result['Round'] ?? null;

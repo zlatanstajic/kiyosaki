@@ -32,6 +32,9 @@ switch ($_SERVER['REQUEST_URI']) {
         http_response_code(200);
         echo '{';
         break;
+    case '/large':
+        echo json_encode(['data' => [['Round' => 69, 'padding' => str_repeat('x', 4096)]], 'TotalPages' => 1], JSON_THROW_ON_ERROR);
+        break;
     default:
         http_response_code(503);
         echo '{"data":[{"Round":69}],"TotalPages":1}';
