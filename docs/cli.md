@@ -39,8 +39,10 @@ php bin/kiyosaki scrape --year 2026 --start 22 --end 30
 
 The scraper reads the official `lutrija.rs/api/results` JSON service. Existing
 draws are skipped before data is inserted, and one year response is cached
-during a run. An API contract change or network error returns exit code 1 and
-leaves already inserted rows intact.
+during a run. Each response is limited to 5 MiB and each year to 10 result
+pages; paging also stops at the first empty page. An API contract change, an
+oversized response, a page count over the limit or a network error returns exit
+code 1 and leaves already inserted rows intact.
 
 Options that take a value must be followed by that value. A missing or invalid
 value, or an unexpected positional argument, prints an error and returns exit

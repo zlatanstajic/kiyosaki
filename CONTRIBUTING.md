@@ -25,6 +25,7 @@ agree that it may be distributed under the project's
 
    ```bash
    composer run check
+   python -m pip install --requirement docs/requirements.txt
    sphinx-build --fail-on-warning --builder html docs docs/_build/html
    ```
 

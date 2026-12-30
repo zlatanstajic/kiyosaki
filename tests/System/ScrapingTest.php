@@ -114,4 +114,38 @@ final class ScrapingTest extends TestCase
         $this->expectException(RuntimeException::class);
         $client->fetch(70, 2026);
     }
+
+    public function test_json_client_rejects_more_pages_than_the_limit_without_another_request(): void
+    {
+        $calls = 0;
+        $client = new CurlResultsClient(30, static function () use (&$calls): string {
+            $calls++;
+
+            return json_encode(['data' => [['Round' => 1]], 'TotalPages' => 11], JSON_THROW_ON_ERROR);
+        });
+
+        try {
+            $client->fetch(1, 2026);
+            self::fail('Expected the page limit to reject the response.');
+        } catch (RuntimeException $exception) {
+            self::assertSame('Official results API reported 11 pages; at most 10 are allowed.', $exception->getMessage());
+        }
+
+        self::assertSame(1, $calls);
+    }
+
+    public function test_json_client_stops_at_an_empty_page(): void
+    {
+        $pages = [];
+        $client = new CurlResultsClient(30, static function (string $payload) use (&$pages): string {
+            $page = json_decode($payload, true, flags: JSON_THROW_ON_ERROR)['page'];
+            $pages[] = $page;
+            $data = $page === 1 ? [['Round' => 1]] : [];
+
+            return json_encode(['data' => $data, 'TotalPages' => 10], JSON_THROW_ON_ERROR);
+        });
+
+        self::assertSame(1, json_decode($client->fetch(1, 2026), true, flags: JSON_THROW_ON_ERROR)['Round']);
+        self::assertSame([1, 2], $pages);
+    }
 }

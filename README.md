@@ -203,7 +203,9 @@ php bin/kiyosaki scrape --year 2026 --start 22 --end 30
 ```
 
 Existing draws are skipped before a request is parsed or inserted. The client
-caches a year's API response for the lifetime of the command.
+caches a year's API response for the lifetime of the command. Each response is
+limited to 5 MiB and each year to 10 result pages; paging stops at the first
+empty page.
 
 ### Configuration
 
